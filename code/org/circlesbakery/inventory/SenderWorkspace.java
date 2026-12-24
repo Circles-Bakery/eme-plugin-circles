@@ -1,11 +1,15 @@
 package org.circlesbakery.inventory;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.util.Date;
 import java.util.UUID;
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
 import org.entermediadb.ai.skills.AgentWorkspace;
 import org.entermediadb.asset.MediaArchive;
 import org.json.simple.JSONArray;
@@ -23,19 +27,56 @@ import org.openedit.util.JSONParser;
  */
 public class SenderWorkspace extends AgentWorkspace
 {
+	private static final Log log = LogFactory.getLog(SenderWorkspace.class);
+
 	/** The MCP server's name in opencode.json; only a WhatsApp sender's folder has it */
 	protected static final String MCP_SERVER = "eme";
 
-	/** Creates or updates a sender's folder; the skills come from /site/[inProfileId] */
+	protected File fieldRootDirectory;
+
+	/** The webapp folder */
+	public void setRootDirectory(File inRootDirectory)
+	{
+		fieldRootDirectory = inRootDirectory;
+	}
+
+	/** The skills and AGENTS.md of the circles-skills repo, which is outside webapp so it is never served */
+	protected File sharedWorkspace()
+	{
+		return new File(fieldRootDirectory.getAbsoluteFile().getParentFile(), "plugins/circles-skills/workspace");
+	}
+
+	/**
+	 * Creates or updates a sender's folder. The skills come from the circles-skills repo, or from
+	 * /site/[inProfileId] for a profile that has its own.
+	 */
 	public void prepareSender(MediaArchive inArchive, String inUserId, String inProfileId)
 	{
-		if (sourceSkills(inArchive, inProfileId) == null)
+		boolean ownskills = sourceSkills(inArchive, inProfileId) != null;
+		File shared = sharedWorkspace();
+		if (!ownskills && !new File(shared, "skills").isDirectory())
 		{
-			return; // no skills for this profile, so finder answers that none was created yet
+			log.error("No skills for WhatsApp chats: " + shared + " is missing. Run bin/plugins.sh update.");
+			return; // finder answers that no skill was created yet
 		}
 		File folder = folderFor(inArchive, inUserId);
-		syncSkills(inArchive, inProfileId, folder);
-		syncInstructions(inArchive, inProfileId, folder);
+		if (ownskills)
+		{
+			syncSkills(inArchive, inProfileId, folder);
+			syncInstructions(inArchive, inProfileId, folder);
+		}
+		else
+		{
+			copyChanged(new File(shared, "skills"), new File(folder, ".agents/skills"));
+			try
+			{
+				Files.copy(new File(shared, "AGENTS.md").toPath(), new File(folder, "AGENTS.md").toPath(), StandardCopyOption.REPLACE_EXISTING);
+			}
+			catch (IOException e)
+			{
+				throw new OpenEditException("Could not copy AGENTS.md to " + folder.getAbsolutePath(), e);
+			}
+		}
 		connectMcp(inArchive, inUserId);
 	}
 

@@ -3,6 +3,9 @@
 <beans projectname="circles" depends="finder">
 
 	<bean id="AgentWorkspace" class="org.circlesbakery.inventory.SenderWorkspace">
+		<property name="rootDirectory">
+			<ref bean="root" />
+		</property>
 		<property name="moduleManager">
 			<ref bean="moduleManager" />
 		</property>
