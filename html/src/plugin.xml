@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- depends="finder" loads this after finder, so the first three beans replace finder's -->
+<beans projectname="circles" depends="finder">
+
+	<bean id="AgentWorkspace" class="org.circlesbakery.inventory.SenderWorkspace">
+		<property name="moduleManager">
+			<ref bean="moduleManager" />
+		</property>
+	</bean>
+
+	<bean id="employeeChatSkill" class="org.circlesbakery.inventory.InventoryChatSkill" scope="prototype">
+		<property name="moduleManager">
+			<ref bean="moduleManager" />
+		</property>
+	</bean>
+
+	<bean id="mcpManager" class="org.circlesbakery.inventory.InventoryMcpManager" scope="prototype">
+		<property name="moduleManager">
+			<ref bean="moduleManager" />
+		</property>
+		<property name="renderUtil">
+			<ref bean="velocityRenderUtil" />
+		</property>
+	</bean>
+
+	<bean id="inventoryToolManager" class="org.circlesbakery.inventory.InventoryToolManager" scope="prototype">
+		<property name="moduleManager">
+			<ref bean="moduleManager" />
+		</property>
+	</bean>
+</beans>
